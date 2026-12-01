@@ -449,7 +449,7 @@ const day = () => db.program.find(d => d.id === ui.sub.id);
 const changed = k => { save(k); render(); };
 const redraw = () => { touch(); render(); };
 const swapUp = (arr, i) => { [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; };
-const defaults = ex => (ex.type === 'cardio' ? { sets: 1, reps: 20, rest: 0 } : { sets: 3, reps: ex.type === 'time' ? 40 : 10, rest: 90 });
+const defaults = ex => (ex.type === 'cardio' ? { sets: 1, reps: 20, rest: 0 } : { sets: 3, reps: ex.type === 'time' ? 40 : 8, rest: 90 });
 
 function begin(dayId) {
   const d = db.program.find(x => x.id === dayId);
