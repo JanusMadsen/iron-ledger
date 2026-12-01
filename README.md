@@ -22,6 +22,13 @@ The app files need a free web address once, so your phone can download them. The
 3. Open Iron Ledger from its new icon **before logging anything**. Workouts logged in Safari do not appear in the installed app.
 4. Leave it open for a few seconds while you are online. Then turn on flight mode and reopen it to check that it works offline.
 
+## Program and Train
+
+- **Program is your plan.** Choose the exercises for each day and set targets for sets, reps and rest. You can also start a workout from a day's page.
+- **Train is your log.** Start a day, enter the weights and reps you actually do, and tick off each set.
+- **Changing exercises during a workout:** adding or removing one in Train changes only that workout. When you finish, the app offers to update your plan with exercises you added and did, or removed. Skipped exercises stay in the plan. If you change it in Program, the change applies the next time you start that day. When you add an exercise to the day you're training, you can add it to the current workout too.
+- **Empty workouts:** when you finish one, you can save its exercises as a program day.
+
 ## Change a workout's date
 
 - **Saved workout:** go to History, open the workout, then tap **Edit date or sets**.

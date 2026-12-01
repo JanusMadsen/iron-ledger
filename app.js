@@ -129,6 +129,14 @@ function notices() {
   if (isIOS && !standalone) h += '<div class="note stack tight"><h3>Install before you log anything</h3><p class="small dim">Tap Share, then Add to Home Screen, and open Iron Ledger from its icon. Workouts logged here in Safari will not appear in the installed app.</p></div>';
   return h;
 }
+/* Shown on the Program tab while a workout is running. */
+function runningNote() {
+  return db.active ? `<div class="note stack"><p><strong>${esc(db.active.name)} is in progress.</strong> Log your sets in Train. Changes to your plan apply the next time you start that day.</p>
+    <button class="btn" data-act="tab" data-id="train">Go to workout</button></div>` : '';
+}
+function planList(d) {
+  return d.exercises.map(p => { const ex = findEx(p.exId); return `<p><strong>${esc(ex ? ex.name : 'Missing exercise')}</strong> <span class="dim">${planText(p, ex)}</span></p>`; }).join('') || '<p class="dim">No exercises planned yet.</p>';
+}
 function dayLine(d) { return d.exercises.map(p => (findEx(p.exId) || { name: 'Missing exercise' }).name).join(', ') || 'No exercises yet'; }
 
 const SCREENS = {
@@ -137,16 +145,17 @@ const SCREENS = {
     const nextId = C.nextDay(db.program, db.history), st = C.streak(db.history, db.settings.goal, Date.now());
     const first = db.program.find(d => d.id === nextId), others = db.program.filter(d => d.id !== nextId);
     return `<header class="stack tight"><h1>Train</h1><p class="dim">${st.thisWeek} of ${plural(db.settings.goal, 'workout')} this week${st.weeks ? `. ${plural(st.weeks, 'week')} in a row on goal` : ''}</p></header>` + notices() +
-      (first ? `<section class="next stack"><div class="stack tight"><p class="small dim">Next in your program</p><h2>${esc(first.name)}</h2><p class="small dim">${esc(dayLine(first))}</p></div>
-        <button class="btn main wide" data-act="start" data-id="${esc(first.id)}">Start ${esc(first.name)}</button></section>`
+      (first ? `<section class="next stack"><div class="stack tight"><p class="small dim">Next in your program. Start it to log your weights and reps.</p><h2>${esc(first.name)}</h2><p class="small dim">${esc(dayLine(first))}</p></div>
+        <button class="btn main wide" data-act="start" data-id="${esc(first.id)}">Start ${esc(first.name)}</button>
+        <button class="btn wide" data-act="openDay" data-id="${esc(first.id)}">Edit plan</button></section>`
         : `<section class="next stack"><h2>No program yet</h2><p class="dim">Set up your training days once, then start them with one tap.</p><button class="btn main wide" data-act="tab" data-id="program">Set up a program</button></section>`) +
       (others.length ? `<section class="stack"><h2>Other days</h2><div class="list">${others.map(d =>
-        `<button class="item" data-act="start" data-id="${esc(d.id)}"><span class="grow"><strong>${esc(d.name)}</strong><span class="small dim">${esc(dayLine(d))}</span></span><span class="small">Start</span></button>`).join('')}</div></section>` : '') +
+        `<button class="item" data-act="preview" data-id="${esc(d.id)}"><span class="grow"><strong>${esc(d.name)}</strong><span class="small dim">${esc(dayLine(d))}</span></span>${CHEV}</button>`).join('')}</div></section>` : '') +
       '<button class="btn wide" data-act="start" data-id="">Start an empty workout</button>';
   },
 
   program() {
-    return `<header class="stack tight"><h1>Program</h1><p class="dim">${db.program.length ? 'The Train tab suggests these days in order.' : 'Start from a template and change anything, or build your own.'}</p></header>` + notices() +
+    return `<header class="stack tight"><h1>Program</h1><p class="dim">${db.program.length ? 'Plan your training days here. Log your weights and reps in Train, which suggests these days in order.' : 'Plan your training days here, then log your weights and reps in Train. Start from a template or build your own.'}</p></header>` + notices() + runningNote() +
       (db.program.length ? `<div class="list">${db.program.map((d, i) => `<div class="item"><button class="grow" data-act="openDay" data-id="${esc(d.id)}"><strong>${esc(d.name)}</strong><span class="small dim">${esc(dayLine(d))}</span></button>
         ${i ? `<button class="icon" data-act="dayUp" data-i="${i}" aria-label="Move ${esc(d.name)} up">${ICON.up}</button>` : ''}${CHEV}</div>`).join('')}</div>` : '') +
       `<button class="btn ${db.program.length ? '' : 'main '}wide" data-act="addDay">${db.program.length ? 'Add a day' : 'Build my own'}</button>
@@ -197,15 +206,17 @@ const SUBS = {
   day(s) {
     const d = db.program.find(x => x.id === s.id);
     if (!d) return '';
-    return `<button class="back" data-act="tab" data-id="program">‹ Program</button>
+    return `<button class="back" data-act="tab" data-id="program">‹ Program</button>${runningNote()}
+      ${!db.active && d.exercises.length ? '<button class="btn main wide" data-act="start" data-id="' + esc(d.id) + '">Start this workout</button>' : ''}
       <label>Day name<input id="dayName" data-in="dayName" value="${esc(d.name)}" maxlength="40" autocomplete="off"></label>
+      <header class="stack tight"><h2>Plan</h2><p class="small dim">These are your targets for each workout. Tap one to change it. You enter the weights in Train.</p></header>
       <div class="list">${d.exercises.map((p, i) => {
         const ex = findEx(p.exId);
         return `<div class="item"><button class="grow" data-act="editPlan" data-i="${i}"><strong>${esc(ex ? ex.name : 'Missing exercise')}</strong>
           <span class="small dim">${planText(p, ex)}${p.rest ? ', rest ' + clock(p.rest) : ''}</span></button>
           ${i ? `<button class="icon" data-act="planUp" data-i="${i}" aria-label="Move up">${ICON.up}</button>` : ''}</div>`;
       }).join('') || '<p class="dim">No exercises yet.</p>'}</div>
-      <button class="btn main wide" data-act="addPlan">Add exercise</button>
+      <button class="btn ${d.exercises.length ? '' : 'main '}wide" data-act="addPlan">Add exercise to plan</button>
       <button class="btn bad wide" data-act="delDay">Delete this day</button>`;
   },
 
@@ -283,12 +294,25 @@ const SUBS = {
     const got = Object.keys(p.gained).filter(m => p.gained[m]).sort((a, b) => p.gained[b] - p.gained[a]);
     const top = Math.max(1, ...got.map(m => p.gained[m]));
     return `<header class="stack tight"><h1>+${p.total} XP</h1><p class="dim">Workout saved.</p></header>
+      ${s.offer ? planOffer(s) : ''}
       ${s.ups.length ? `<section class="stack levelup"><h2>Level up</h2>${s.ups.map((u, i) => `<div class="row" style="--i:${i}">${plate(u.info)}<div class="grow"><strong>${u.name} level ${u.info.level}</strong>${u.tier ? `<p class="small hint">${u.tier} earned</p>` : ''}</div></div>`).join('')}</section>` : ''}
       ${p.records.length ? `<section class="stack tight"><h2>${plural(p.records.length, 'personal best')}</h2>${p.records.map(r => `<p>${esc(r.name)} <span class="dim num">${esc(setText(r.type, r.set))}</span></p>`).join('')}</section>` : ''}
       ${got.length ? `<section class="stack"><h2>Muscles trained</h2>${got.map(m => `<div class="stack tight t-${C.tier(C.levelInfo(now.xp[m]).level).id}"><div class="row"><span class="grow">${C.MUSCLES[m]}</span><span class="num">+${p.gained[m]} XP</span></div><div class="bar"><i style="width:${p.gained[m] / top * 100}%"></i></div></div>`).join('')}</section>` : ''}
       <button class="btn main wide" data-act="tab" data-id="hero">See my levels</button>`;
   }
 };
+
+/* After a workout: offer to carry its exercise changes over to the program. */
+function planOffer(s) {
+  if (s.offer.saved) return `<section class="note"><p>${esc(s.offer.saved)}</p></section>`;
+  if (s.offer.day) return `<section class="note stack"><h2>Save as a program day?</h2><p class="small dim">Keep these exercises as a day you can start again.</p><button class="btn" data-act="saveAsDay">Save to my program</button></section>`;
+  const names = ids => ids.map(id => (findEx(id) || { name: 'Missing exercise' }).name).join(', ');
+  const c = s.offer.changes, d = db.program.find(x => x.id === s.offer.dayId);
+  if (!d) return '';
+  return `<section class="note stack"><h2>Update your ${esc(d.name)} plan?</h2>
+    ${c.added.length ? `<p class="small">Add: ${esc(names(c.added.map(a => a.plan.exId)))}</p>` : ''}${c.removed.length ? `<p class="small">Remove: ${esc(names(c.removed))}</p>` : ''}
+    <p class="small dim">If you don't, the plan stays as it is.</p><button class="btn" data-act="updatePlan">Update ${esc(d.name)} plan</button></section>`;
+}
 
 /* ---------- pieces ---------- */
 function seg(id, value, opts) {
@@ -385,12 +409,12 @@ function problem(type, row) {
 function workoutEditor(w, editing) {
   const past = editing ? db.history.filter(h => h.start < w.start) : db.history;
   return (editing ? '<button class="back" data-act="cancelEdit">‹ Cancel</button>' : '') +
-    `<header class="stack tight"><h1>${esc(w.name)}</h1><p class="dim num">${editing ? 'Editing a saved workout' : '<span id="elapsed"></span>'}</p></header>` + (editing ? dateField(w.start, 'The workout keeps its length.') : notices()) +
+    `<header class="stack tight"><h1>${esc(w.name)}</h1><p class="dim num">${editing ? 'Editing a saved workout' : '<span id="elapsed"></span>'}</p>${editing ? '' : '<p class="small dim">Enter your weights and reps, then tick off each set.</p>'}</header>` + (editing ? dateField(w.start, 'The workout keeps its length.') : notices()) +
     w.exercises.map((e, ei) => {
       const last = C.lastEntry(past, e.exId, w.id), prev = last ? last.sets.filter(C.counts) : [];
       const up = editing ? null : C.nextWeight(e, db.history, unit() === 'lb' ? 5 * LB : 2.5, w.id);
       let n = 0;
-      return `<section class="ex stack"><div class="row"><div class="grow"><h3>${esc(e.name)}</h3><p class="small dim">${muscleText(e)}${e.type === 'cardio' ? '. Distance is optional.' : ''}</p></div>
+      return `<section class="ex stack"><div class="row"><div class="grow"><h3>${esc(e.name)}</h3><p class="small dim">${muscleText(e)}${e.type === 'cardio' ? '. Distance is optional.' : ''}</p>${!editing && w.planned && w.planned.includes(e.exId) ? `<p class="small dim num">Plan: ${planText({ sets: e.targetSets, reps: e.targetReps }, e)}</p>` : ''}</div>
         <button class="icon" data-act="exMenu" data-e="${ei}" aria-label="Options for ${esc(e.name)}">${ICON.more}</button></div>
         ${up ? `<p class="hint">You hit every rep last time. Try ${show(up)} ${unit()}.</p>` : ''}
         <div class="set head"><span>Set</span><span>Last</span>${FIELDS[e.type].map(f => `<span>${fieldName(e.type, f)}</span>`).join('')}<span></span></div>
@@ -404,7 +428,8 @@ function workoutEditor(w, editing) {
         }).join('')}
         <div class="row"><button class="btn grow" data-act="addSet" data-e="${ei}">Add set</button>${e.sets.length > 1 ? `<button class="btn grow" data-act="dropSet" data-e="${ei}">Remove set</button>` : ''}</div></section>`;
     }).join('') + (w.exercises.length ? '<p class="small dim">Tap a set number to mark it as a warm-up.</p>' : '<p class="dim">Add your first exercise to begin.</p>') +
-    '<button class="btn wide" data-act="addEx">Add exercise</button>' +
+    '<div class="stack tight"><button class="btn wide" data-act="addEx">Add exercise to this workout</button>' +
+    (!editing && w.planned && db.program.some(d => d.id === w.dayId) ? '<p class="small dim">Adding or removing an exercise here changes only this workout. After you finish, you can update your plan too.</p>' : '') + '</div>' +
     (editing ? '<button class="btn main wide" data-act="saveEdit">Save changes</button>'
       : dateField(w.logFor || w.start, 'Change this only to log an earlier workout.') + '<button class="btn main wide" data-act="finish">Finish workout</button><button class="btn bad wide" data-act="discard">Discard workout</button>');
 }
@@ -451,10 +476,24 @@ const redraw = () => { touch(); render(); };
 const swapUp = (arr, i) => { [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; };
 const defaults = ex => (ex.type === 'cardio' ? { sets: 1, reps: 20, rest: 0 } : { sets: 3, reps: ex.type === 'time' ? 40 : 8, rest: 90 });
 
+/* Targets for one planned exercise. i is null for a new one, which is added only when saved. */
+function planSheet(p, i) {
+  const ex = findEx(p.exId), isNew = i === null, data = `data-act="savePlan" data-i="${isNew ? '' : i}" data-ex="${esc(p.exId)}"`;
+  const live = isNew && db.active && db.active.dayId === day().id;
+  openSheet(`<h2>${esc(ex ? ex.name : 'Missing exercise')}</h2><p class="small dim">Targets for your plan. You enter the ${ex && ex.type === 'cardio' ? 'actual time and distance' : 'weight and what you actually do'} in Train.</p>
+    <label>Planned sets<input id="pSets" inputmode="numeric" maxlength="2" value="${p.sets}"></label>
+    <label>${ex && ex.type === 'time' ? 'Target seconds per set' : ex && ex.type === 'cardio' ? 'Target minutes per set' : 'Target reps per set'}<input id="pReps" inputmode="numeric" maxlength="4" value="${p.reps}"></label>
+    <label>Rest between sets, seconds (0 for no timer)<input id="pRest" inputmode="numeric" maxlength="4" value="${p.rest}"></label>
+    ${live ? `<button class="btn main" ${data} data-today="1">Add to plan and current workout</button><button class="btn" ${data}>Add to plan only</button>`
+      : `<button class="btn main" ${data}>${isNew ? 'Add to plan' : 'Save targets'}</button>`}
+    ${isNew ? '' : `<button class="btn bad" data-act="delPlan" data-i="${i}">Remove from plan</button>`}<button class="btn" data-act="close">Cancel</button>`);
+}
+
 function begin(dayId) {
   const d = db.program.find(x => x.id === dayId);
   db.active = { id: uid(), name: d ? d.name : 'Workout', dayId: d ? d.id : null, start: Date.now(), end: 0, exercises: [] };
   if (d) for (const p of d.exercises) { const ex = findEx(p.exId); if (ex) db.active.exercises.push(C.buildEntry(ex, p, db.history)); }
+  db.active.planned = d ? db.active.exercises.map(e => e.exId) : null; /* the plan as it was at the start */
   save('active'); go('train');
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
@@ -466,7 +505,17 @@ function finishNow() {
   const before = stats(), w = clone(db.active);
   w.end = w.lastAt || Date.now(); /* the last ticked set, in case the app was left open */
   if (w.logFor) { w.end = w.logFor + (w.end - w.start); w.start = w.logFor; }
-  delete w.lastAt; delete w.restEnd; delete w.gain; delete w.logFor;
+  const d = db.program.find(x => x.id === w.dayId), planned = w.planned;
+  let offer = null;
+  if (!w.dayId) offer = { day: true };
+  else if (d && planned) {
+    const changes = C.planChanges(planned, w.exercises);
+    /* List only what would really change: the plan may have been edited during the workout. */
+    changes.removed = changes.removed.filter(id => d.exercises.some(p => p.exId === id));
+    changes.added = changes.added.filter(a => !d.exercises.some(p => p.exId === a.plan.exId));
+    if (changes.added.length || changes.removed.length) offer = { dayId: d.id, changes };
+  }
+  delete w.lastAt; delete w.restEnd; delete w.gain; delete w.logFor; delete w.planned;
   keepDone(w);
   if (!saveHistory(db.history.concat(w))) return;
   db.active = null; save('active');
@@ -477,7 +526,7 @@ function finishNow() {
   };
   compare('Hero', before.total, now.total, C.HERO_SCALE);
   for (const m in C.MUSCLES) compare(C.MUSCLES[m], before.xp[m], now.xp[m]);
-  go('train', { type: 'summary', id: w.id, ups });
+  go('train', { type: 'summary', id: w.id, ups, offer });
 }
 
 const ACT = {
@@ -494,7 +543,28 @@ const ACT = {
   plate(d) { toast(`${C.MUSCLES[d.id]}: level ${C.levelInfo(stats().xp[d.id]).level}, ${d.share}% of your XP`); },
 
   /* training */
-  start(d) { if (!db.active) begin(d.id); },
+  start(d) { if (!db.active) { closeSheet(); begin(d.id); } },
+  preview(d) {
+    const x = db.program.find(y => y.id === d.id);
+    openSheet(`<h2>${esc(x.name)}</h2><div class="stack tight">${planList(x)}</div>
+      <button class="btn main" data-act="start" data-id="${esc(x.id)}">Start ${esc(x.name)}</button><button class="btn" data-act="openDay" data-id="${esc(x.id)}">Edit plan</button><button class="btn" data-act="close">Cancel</button>`);
+  },
+  updatePlan() {
+    const o = ui.sub.offer, x = db.program.find(y => y.id === o.dayId);
+    if (!x) return;
+    const old = x.exercises;
+    x.exercises = C.applyChanges(old, o.changes);
+    if (!save('program')) { x.exercises = old; return; }
+    o.saved = x.name + ' plan updated.';
+    render();
+  },
+  saveAsDay() {
+    const w = db.history.find(x => x.id === ui.sub.id), n = { id: uid(), name: 'Day ' + (db.program.length + 1), exercises: w.exercises.map(C.planFrom) };
+    db.program.push(n);
+    if (!save('program')) { db.program.pop(); return; }
+    ui.sub.offer.saved = 'Saved as ' + n.name + '. You can rename it in Program.';
+    render();
+  },
   warm(d, el) { const { set } = spot(el); set.warmup = !set.warmup; redraw(); },
   tick(d, el) {
     const { row, entry, set } = spot(el);
@@ -563,7 +633,7 @@ const ACT = {
   restSkip() { if (db.active) { delete db.active.restEnd; save('active'); tick(); } },
 
   /* program */
-  openDay(d) { go('program', { type: 'day', id: d.id }); },
+  openDay(d) { closeSheet(); go('program', { type: 'day', id: d.id }); },
   addDay() {
     const n = { id: uid(), name: 'Day ' + (db.program.length + 1), exercises: [] };
     db.program.push(n); save('program'); go('program', { type: 'day', id: n.id });
@@ -583,29 +653,26 @@ const ACT = {
       <button class="btn main" data-act="yes">${db.program.length ? 'Add these days to my program' : 'Use this template'}</button><button class="btn" data-act="close">Cancel</button>`);
   },
   addPlan() {
-    const target = day();
-    pickExercise(ex => {
-      target.exercises.push({ exId: ex.id, ...defaults(ex) });
-      changed('program');
-      ACT.editPlan({ i: target.exercises.length - 1 });
-    });
+    pickExercise(ex => planSheet({ exId: ex.id, ...defaults(ex) }, null));
   },
   planUp(d) { swapUp(day().exercises, +d.i); changed('program'); },
-  editPlan(d) {
-    const p = day().exercises[d.i], ex = findEx(p.exId);
-    openSheet(`<h2>${esc(ex ? ex.name : 'Missing exercise')}</h2><label>Sets<input id="pSets" inputmode="numeric" maxlength="2" value="${p.sets}"></label>
-      <label>${ex && ex.type === 'time' ? 'Seconds per set' : ex && ex.type === 'cardio' ? 'Minutes per set' : 'Reps per set'}<input id="pReps" inputmode="numeric" maxlength="4" value="${p.reps}"></label>
-      <label>Rest between sets, seconds (0 for no timer)<input id="pRest" inputmode="numeric" maxlength="4" value="${p.rest}"></label>
-      <button class="btn main" data-act="savePlan" data-i="${d.i}">Save</button><button class="btn bad" data-act="delPlan" data-i="${d.i}">Remove from this day</button><button class="btn" data-act="close">Cancel</button>`);
-  },
+  editPlan(d) { planSheet(day().exercises[d.i], +d.i); },
   savePlan(d) {
+    const isNew = d.i === '', exId = isNew ? d.ex : day().exercises[d.i].exId, ex = findEx(exId);
     const [s, r, t] = ['#pSets', '#pReps', '#pRest'].map(q => C.parseNum($(q).value));
     if (!(s >= 1 && s <= 20) || s % 1) return toast('Sets must be a whole number from 1 to 20');
     if (!(r >= 1) || r % 1) return toast('Reps, seconds or minutes must be a whole number above 0');
-    if (r > 1440 && (findEx(day().exercises[d.i].exId) || {}).type === 'cardio') return toast('Minutes can be at most 1440');
+    if (r > 1440 && ex && ex.type === 'cardio') return toast('Minutes can be at most 1440');
     if (t == null || !(t <= 3600) || t % 1) return toast('Rest must be 0 to 3600 whole seconds');
-    Object.assign(day().exercises[d.i], { sets: s, reps: r, rest: t });
+    const p = { exId, sets: s, reps: r, rest: t };
+    if (isNew) day().exercises.push(p); else Object.assign(day().exercises[d.i], p);
+    if (d.today && db.active && ex) {
+      db.active.exercises.push(C.buildEntry(ex, p, db.history));
+      if (db.active.planned) db.active.planned.push(exId); /* already in the plan, so not offered again later */
+      save('active');
+    }
     closeSheet(); changed('program');
+    if (isNew) toast(d.today ? 'Added to your plan and this workout' : 'Added to your plan');
   },
   delPlan(d) { day().exercises.splice(d.i, 1); closeSheet(); changed('program'); },
 

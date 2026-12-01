@@ -402,6 +402,31 @@ function buildEntry(ex, plan, history) {
     targetReps: plan.reps, targetSets: plan.sets, rest: plan.rest, sets };
 }
 
+/* How a workout's exercises differ from the plan it started with (a list of exercise ids).
+   Skipping an exercise is not a change; removing it is. Added ones count only if done. */
+function planChanges(planned, exercises) {
+  const removed = planned.slice(), added = [];
+  exercises.forEach((e, at) => {
+    const i = removed.indexOf(e.exId);
+    if (i >= 0) removed.splice(i, 1);
+    else if (e.sets.some(x => x.done)) added.push({ at, plan: planFrom(e) });
+  });
+  return { added, removed };
+}
+function planFrom(e) {
+  return { exId: e.exId, sets: Math.min(20, Math.max(1, e.sets.filter(counts).length)), reps: e.targetReps || 10, rest: e.rest || 0 };
+}
+/* Applies only those differences, so edits made to the plan during the workout are kept. */
+function applyChanges(plan, changes) {
+  const out = plan.slice();
+  for (const id of changes.removed) {
+    const i = out.findIndex(p => p.exId === id);
+    if (i >= 0) out.splice(i, 1);
+  }
+  for (const a of changes.added) if (!out.some(p => p.exId === a.plan.exId)) out.splice(Math.min(a.at, out.length), 0, a.plan);
+  return out;
+}
+
 /* Suggest more weight when every planned set hit its reps at one weight last time. */
 function nextWeight(entry, history, step, beforeId) {
   if (entry.type !== 'weight' || !entry.targetReps) return null;
@@ -472,7 +497,7 @@ function cleanBackup(b) {
 }
 
 root.Core = { MUSCLES, STRENGTH, SHORT, LIB, TEMPLATES, TIERS, CLASSES, XP_PRIMARY, XP_SECONDARY, XP_RECORD, XP_MINUTE, HERO_SCALE,
-  setXp, marks, beats, raise, cardioTotals,
+  planChanges, planFrom, applyChanges, setXp, marks, beats, raise, cardioTotals,
   xpForLevel, levelInfo, tier, counts, score, bestSet, volume, setCount, replay, ranking, heroClass,
   weekStart, shiftWeek, streak, lastEntry, buildEntry, nextWeight, nextDay, parseNum, cleanBackup, slug };
 })(typeof window !== 'undefined' ? window : globalThis);
