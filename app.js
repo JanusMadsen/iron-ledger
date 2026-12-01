@@ -1,5 +1,6 @@
 (function () {
 'use strict';
+const APP_VERSION = 5; /* shown on the Hero tab; keep equal to VERSION in sw.js */
 const C = window.Core, $ = s => document.querySelector(s);
 const LB = 0.45359237, MILE = 1.609344, DAY = 864e5;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -134,8 +135,28 @@ function runningNote() {
   return db.active ? `<div class="note stack"><p><strong>${esc(db.active.name)} is in progress.</strong> Log your sets in Train. Changes to your plan apply the next time you start that day.</p>
     <button class="btn" data-act="tab" data-id="train">Go to workout</button></div>` : '';
 }
+/* The day as it really stands: each planned exercise with what was last logged for it. */
 function planList(d) {
-  return d.exercises.map(p => { const ex = findEx(p.exId); return `<p><strong>${esc(ex ? ex.name : 'Missing exercise')}</strong> <span class="dim">${planText(p, ex)}</span></p>`; }).join('') || '<p class="dim">No exercises planned yet.</p>';
+  return d.exercises.map(p => {
+    const ex = findEx(p.exId), last = C.lastEntry(db.history, p.exId);
+    return `<div><p><strong>${esc(ex ? ex.name : 'Missing exercise')}</strong> <span class="dim">${planText(p, ex)}</span></p>
+      <p class="small dim num">${last ? 'Last: ' + last.sets.filter(C.counts).map(x => esc(setText(last.type, x))).join(last.type === 'cardio' ? '; ' : ', ') : 'Not logged yet'}</p></div>`;
+  }).join('') || '<p class="small dim">No exercises yet. Start this day and add them as you train. They become its plan when you finish.</p>';
+}
+const lastDone = d => C.lastForDay(d.id, db.program, db.history);
+function doneLine(d) {
+  const w = lastDone(d);
+  return w ? 'Last done ' + [when(w.start), sumLine(w)].filter(Boolean).join(', ') : 'Not done yet';
+}
+/* Exercises in this day's last workout that its plan lacks. */
+function extras(d) {
+  const w = lastDone(d);
+  return w ? w.exercises.filter(e => !d.exercises.some(p => p.exId === e.exId)) : [];
+}
+function repeatOffer(d) {
+  const x = extras(d);
+  return x.length ? `<p class="small">Your last workout also had ${esc([...new Set(x.map(e => e.name))].join(', '))}.</p>
+    <button class="btn wide" data-act="repeat" data-id="${esc(d.id)}">Repeat last workout</button>` : '';
 }
 function dayLine(d) { return d.exercises.map(p => (findEx(p.exId) || { name: 'Missing exercise' }).name).join(', ') || 'No exercises yet'; }
 
@@ -145,12 +166,13 @@ const SCREENS = {
     const nextId = C.nextDay(db.program, db.history), st = C.streak(db.history, db.settings.goal, Date.now());
     const first = db.program.find(d => d.id === nextId), others = db.program.filter(d => d.id !== nextId);
     return `<header class="stack tight"><h1>Train</h1><p class="dim">${st.thisWeek} of ${plural(db.settings.goal, 'workout')} this week${st.weeks ? `. ${plural(st.weeks, 'week')} in a row on goal` : ''}</p></header>` + notices() +
-      (first ? `<section class="next stack"><div class="stack tight"><p class="small dim">Next in your program. Start it to log your weights and reps.</p><h2>${esc(first.name)}</h2><p class="small dim">${esc(dayLine(first))}</p></div>
-        <button class="btn main wide" data-act="start" data-id="${esc(first.id)}">Start ${esc(first.name)}</button>
+      (first ? `<section class="next stack"><div class="stack tight"><p class="small dim">Next in your program. Start it to log your weights and reps.</p><h2>${esc(first.name)}</h2><p class="small hint num">${esc(doneLine(first))}</p></div>
+        <div class="stack">${planList(first)}</div>
+        <button class="btn main wide" data-act="start" data-id="${esc(first.id)}">Start ${esc(first.name)}</button>${repeatOffer(first)}
         <button class="btn wide" data-act="openDay" data-id="${esc(first.id)}">Edit plan</button></section>`
         : `<section class="next stack"><h2>No program yet</h2><p class="dim">Set up your training days once, then start them with one tap.</p><button class="btn main wide" data-act="tab" data-id="program">Set up a program</button></section>`) +
       (others.length ? `<section class="stack"><h2>Other days</h2><div class="list">${others.map(d =>
-        `<button class="item" data-act="preview" data-id="${esc(d.id)}"><span class="grow"><strong>${esc(d.name)}</strong><span class="small dim">${esc(dayLine(d))}</span></span>${CHEV}</button>`).join('')}</div></section>` : '') +
+        `<button class="item" data-act="preview" data-id="${esc(d.id)}"><span class="grow"><strong>${esc(d.name)}</strong><span class="small dim">${esc(dayLine(d))}</span><span class="small hint num">${esc(doneLine(d))}</span></span>${CHEV}</button>`).join('')}</div></section>` : '') +
       '<button class="btn wide" data-act="start" data-id="">Start an empty workout</button>';
   },
 
@@ -189,7 +211,7 @@ const SCREENS = {
     const rank = C.ranking(db.history, st, ui.range === '30' ? Date.now() - 30 * DAY : 0);
     const streak = C.streak(db.history, db.settings.goal, Date.now()), low = rank.filter(m => m.id !== 'cardio').pop();
     const overdue = db.history.length >= 5 && Date.now() - db.settings.lastBackup > 30 * DAY;
-    return `<header class="row"><h1 class="grow">Hero</h1><button class="icon" data-act="settings" aria-label="Settings">${ICON.gear}</button></header>` +
+    return `<header class="row"><div class="grow stack tight"><h1>Hero</h1><p class="small dim num">Version ${APP_VERSION}</p></div><button class="icon" data-act="settings" aria-label="Settings">${ICON.gear}</button></header>` +
       (overdue ? `<div class="note stack"><p>${db.settings.lastBackup ? 'Your last backup is over a month old.' : 'You have not backed up yet.'} Your workouts exist only on this phone.</p><button class="btn" data-act="backup">Back up now</button></div>` : '') +
       `<section class="row">${plate(lv, true)}<div class="grow stack tight"><h2>${esc(cls.name)}</h2><p class="small dim">${esc(cls.why)}</p>
         <p class="small num">${st.total.toLocaleString()} XP, ${lv.left.toLocaleString()} more to level ${lv.level + 1}</p>${streak.weeks ? `<p class="small hint">${plural(streak.weeks, 'week')} in a row on goal</p>` : ''}</div></section>
@@ -232,7 +254,7 @@ const SUBS = {
           ${p.records.some(r => r.exId === e.exId) ? '<p class="hint">Personal best</p>' : ''}
           ${e.sets.filter(x => x.done).map(x => `<p class="num"><span class="dim">${x.warmup ? 'Warm-up' : 'Set ' + ++n}</span> ${esc(setText(e.type, x))}${x.km ? `<span class="dim">, ${speed(x.minutes, x.km)} ${speedUnit()}</span>` : ''}</p>`).join('')}</section>`;
       }).join('')}
-      <button class="btn wide" data-act="editWorkout" data-id="${esc(w.id)}">Edit date or sets</button>
+      <button class="btn wide" data-act="editWorkout" data-id="${esc(w.id)}">Edit date, day or sets</button>
       <button class="btn bad wide" data-act="delWorkout" data-id="${esc(w.id)}">Delete workout</button>`;
   },
 
@@ -409,7 +431,7 @@ function problem(type, row) {
 function workoutEditor(w, editing) {
   const past = editing ? db.history.filter(h => h.start < w.start) : db.history;
   return (editing ? '<button class="back" data-act="cancelEdit">‹ Cancel</button>' : '') +
-    `<header class="stack tight"><h1>${esc(w.name)}</h1><p class="dim num">${editing ? 'Editing a saved workout' : '<span id="elapsed"></span>'}</p>${editing ? '' : '<p class="small dim">Enter your weights and reps, then tick off each set.</p>'}</header>` + (editing ? dateField(w.start, 'The workout keeps its length.') : notices()) +
+    `<header class="stack tight"><h1>${esc(w.name)}</h1><p class="dim num">${editing ? 'Editing a saved workout' : '<span id="elapsed"></span>'}</p>${editing ? '' : '<p class="small dim">Enter your weights and reps, then tick off each set.</p>'}</header>` + (editing ? dateField(w.start, 'The workout keeps its length.') + dayField(w) : notices()) +
     w.exercises.map((e, ei) => {
       const last = C.lastEntry(past, e.exId, w.id), prev = last ? last.sets.filter(C.counts) : [];
       const up = editing ? null : C.nextWeight(e, db.history, unit() === 'lb' ? 5 * LB : 2.5, w.id);
@@ -434,6 +456,11 @@ function workoutEditor(w, editing) {
       : dateField(w.logFor || w.start, 'Change this only to log an earlier workout.') + '<button class="btn main wide" data-act="finish">Finish workout</button><button class="btn bad wide" data-act="discard">Discard workout</button>');
 }
 
+function dayField(w) {
+  const now = C.dayOf(w, db.program);
+  return `<label>Program day<select id="dayPick"><option value="">Not part of my program</option>${db.program.map(d =>
+    `<option value="${esc(d.id)}" ${d.id === now ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select><span>Train shows this workout under the day you choose.</span></label>`;
+}
 function dateField(t, note) {
   return `<label>Date and start time<input id="when" type="datetime-local" value="${localTime(t)}" max="${localTime(Date.now())}"><span>${note}</span></label>`;
 }
@@ -489,11 +516,24 @@ function planSheet(p, i) {
     ${isNew ? '' : `<button class="btn bad" data-act="delPlan" data-i="${i}">Remove from plan</button>`}<button class="btn" data-act="close">Cancel</button>`);
 }
 
-function begin(dayId) {
-  const d = db.program.find(x => x.id === dayId);
+/* Gives days without a plan the exercises last logged for them. Returns the ids it filled. */
+function fillDays() {
+  const { program, filled } = C.fillEmptyDays(db.program, db.history), old = db.program;
+  if (!filled.length) return filled;
+  db.program = program;
+  if (save('program')) return filled;
+  db.program = old;
+  return [];
+}
+
+/* list: the targets to start from. Normally the day's plan, or its last workout when repeating. */
+function begin(dayId, repeat) {
+  const d = db.program.find(x => x.id === dayId), w = d && repeat ? lastDone(d) : null;
+  const list = w ? w.exercises.map(C.planFrom) : d ? d.exercises : [];
   db.active = { id: uid(), name: d ? d.name : 'Workout', dayId: d ? d.id : null, start: Date.now(), end: 0, exercises: [] };
-  if (d) for (const p of d.exercises) { const ex = findEx(p.exId); if (ex) db.active.exercises.push(C.buildEntry(ex, p, db.history)); }
-  db.active.planned = d ? db.active.exercises.map(e => e.exId) : null; /* the plan as it was at the start */
+  for (const p of list) { const ex = findEx(p.exId); if (ex) db.active.exercises.push(C.buildEntry(ex, p, db.history)); }
+  /* The planned exercises this workout started with, so only real changes are offered at the end. */
+  db.active.planned = d ? db.active.exercises.map(e => e.exId).filter(id => d.exercises.some(p => p.exId === id)) : null;
   save('active'); go('train');
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
@@ -519,6 +559,7 @@ function finishNow() {
   keepDone(w);
   if (!saveHistory(db.history.concat(w))) return;
   db.active = null; save('active');
+  if (d && fillDays().includes(d.id)) offer = { saved: 'These exercises are now your ' + d.name + ' plan. You can change them in Program.' };
   const now = stats(), ups = [];
   const compare = (name, a, b, scale) => {
     const x = C.levelInfo(a, scale), y = C.levelInfo(b, scale), t = C.tier(y.level);
@@ -544,16 +585,18 @@ const ACT = {
 
   /* training */
   start(d) { if (!db.active) { closeSheet(); begin(d.id); } },
+  repeat(d) { if (!db.active) { closeSheet(); begin(d.id, true); } },
   preview(d) {
     const x = db.program.find(y => y.id === d.id);
-    openSheet(`<h2>${esc(x.name)}</h2><div class="stack tight">${planList(x)}</div>
-      <button class="btn main" data-act="start" data-id="${esc(x.id)}">Start ${esc(x.name)}</button><button class="btn" data-act="openDay" data-id="${esc(x.id)}">Edit plan</button><button class="btn" data-act="close">Cancel</button>`);
+    openSheet(`<h2>${esc(x.name)}</h2><p class="small hint num">${esc(doneLine(x))}</p><div class="stack">${planList(x)}</div>
+      <button class="btn main" data-act="start" data-id="${esc(x.id)}">Start ${esc(x.name)}</button>${repeatOffer(x)}<button class="btn" data-act="openDay" data-id="${esc(x.id)}">Edit plan</button><button class="btn" data-act="close">Cancel</button>`);
   },
   updatePlan() {
     const o = ui.sub.offer, x = db.program.find(y => y.id === o.dayId);
     if (!x) return;
     const old = x.exercises;
     x.exercises = C.applyChanges(old, o.changes);
+    if (x.exercises.length) delete x.cleared; else x.cleared = true;
     if (!save('program')) { x.exercises = old; return; }
     o.saved = x.name + ' plan updated.';
     render();
@@ -562,6 +605,8 @@ const ACT = {
     const w = db.history.find(x => x.id === ui.sub.id), n = { id: uid(), name: 'Day ' + (db.program.length + 1), exercises: w.exercises.map(C.planFrom) };
     db.program.push(n);
     if (!save('program')) { db.program.pop(); return; }
+    /* Link the workout, so Train shows it as this day's last one. */
+    saveHistory(db.history.map(x => (x.id === w.id ? { ...x, dayId: n.id, name: n.name } : x)));
     ui.sub.offer.saved = 'Saved as ' + n.name + '. You can rename it in Program.';
     render();
   },
@@ -665,7 +710,7 @@ const ACT = {
     if (r > 1440 && ex && ex.type === 'cardio') return toast('Minutes can be at most 1440');
     if (t == null || !(t <= 3600) || t % 1) return toast('Rest must be 0 to 3600 whole seconds');
     const p = { exId, sets: s, reps: r, rest: t };
-    if (isNew) day().exercises.push(p); else Object.assign(day().exercises[d.i], p);
+    if (isNew) { day().exercises.push(p); delete day().cleared; } else Object.assign(day().exercises[d.i], p);
     if (d.today && db.active && ex) {
       db.active.exercises.push(C.buildEntry(ex, p, db.history));
       if (db.active.planned) db.active.planned.push(exId); /* already in the plan, so not offered again later */
@@ -674,7 +719,12 @@ const ACT = {
     closeSheet(); changed('program');
     if (isNew) toast(d.today ? 'Added to your plan and this workout' : 'Added to your plan');
   },
-  delPlan(d) { day().exercises.splice(d.i, 1); closeSheet(); changed('program'); },
+  delPlan(d) {
+    const x = day();
+    x.exercises.splice(d.i, 1);
+    if (!x.exercises.length) x.cleared = true; /* emptied on purpose, so do not fill it again */
+    closeSheet(); changed('program');
+  },
 
   /* exercises */
   pick(d) { const ex = findEx(d.id), f = onPick; onPick = null; closeSheet(); if (ex && f) f(ex); },
@@ -711,6 +761,7 @@ const ACT = {
     if (!w.exercises.length) return toast('Keep at least one ticked set, or delete the workout instead', 4000);
     const apply = () => {
       if (!saveHistory(db.history.map(x => (x.id === w.id ? w : x)))) return;
+      fillDays();
       go('history', { type: 'workout', id: w.id }); toast('Changes saved');
     };
     if (open) ask('Save changes?', plural(open, 'unticked set') + ' will be left out.', 'Save changes', apply); else apply();
@@ -760,6 +811,7 @@ function restoreText(text) {
     cached = null;
     if (!keys.every(save)) { keys.forEach(k => { db[k] = old[k]; }); keys.forEach(save); render(); return; }
     loadTrouble = false;
+    fillDays();
     go('hero'); toast('Backup restored');
   }, true);
 }
@@ -817,6 +869,12 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => { const f = IN[e.target.dataset.in]; if (f) f(e.target); });
 /* Changing a date keeps the workout's length. The screen is not redrawn, which would close the phone's date picker. */
 document.addEventListener('change', e => {
+  if (e.target.id === 'dayPick' && ui.draft) {
+    const d = db.program.find(x => x.id === e.target.value);
+    ui.draft.dayId = d ? d.id : null;
+    if (d) ui.draft.name = d.name;
+    touch();
+  }
   if (e.target.id !== 'when') return;
   const w = cur(), now = ui.draft ? w.start : w.logFor || w.start, t = new Date(e.target.value).getTime();
   if (!(t >= new Date(2000, 0, 1).getTime()) || t > Date.now()) {
@@ -905,6 +963,7 @@ document.addEventListener('visibilitychange', () => { tick(); wake(); });
 
 document.documentElement.classList.toggle('installed', standalone);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+fillDays(); /* also repairs days logged with earlier versions */
 render();
 setInterval(tick, 500);
 })();

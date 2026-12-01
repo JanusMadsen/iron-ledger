@@ -25,13 +25,16 @@ The app files need a free web address once, so your phone can download them. The
 ## Program and Train
 
 - **Program is your plan.** Choose the exercises for each day and set targets for sets, reps and rest. You can also start a workout from a day's page.
+- **Train shows what you've logged.** Each day shows when you last did it, and opening a day shows your last sets for each exercise. If that day's last workout had exercises that aren't in its plan, you can tap **Repeat last workout**.
+- **Days without a plan fill themselves in.** They use the exercises, sets and most common reps from that day's latest workout. This includes workouts logged before this feature was added. If you remove every exercise from a plan yourself, it stays empty until you add an exercise.
 - **Train is your log.** Start a day, enter the weights and reps you actually do, and tick off each set.
 - **Changing exercises during a workout:** adding or removing one in Train changes only that workout. When you finish, the app offers to update your plan with exercises you added and did, or removed. Skipped exercises stay in the plan. If you change it in Program, the change applies the next time you start that day. When you add an exercise to the day you're training, you can add it to the current workout too.
+- **Workout under the wrong day, or no day:** open it in History, tap **Edit date, day or sets**, then choose its **Program day**.
 - **Empty workouts:** when you finish one, you can save its exercises as a program day.
 
 ## Change a workout's date
 
-- **Saved workout:** go to History, open the workout, then tap **Edit date or sets**.
+- **Saved workout:** go to History, open the workout, then tap **Edit date, day or sets**.
 - **Workout in progress:** to log an earlier session, change **Date and start time** above **Finish workout**.
 
 Dates in the future are not accepted. Levels, personal bests and streaks are worked out again after a change.
@@ -66,7 +69,7 @@ Dates in the future are not accepted. Levels, personal bests and streaks are wor
 
 ## Changing the app
 
-After changing any file, raise the number in `VERSION` at the top of `sw.js` and upload the changed files. Open the app while online, close it fully, then open it again to get the update. Your workouts stay in place.
+After changing any file, raise the number in `VERSION` at the top of `sw.js`, set `APP_VERSION` at the top of `app.js` to the same number, and upload the changed files. Open the app while online, close it fully, then open it again to get the update. Your workouts stay in place. The version you're running is shown at the top of the Hero tab.
 
 | File | Contains |
 |---|---|

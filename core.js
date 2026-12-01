@@ -413,8 +413,16 @@ function planChanges(planned, exercises) {
   });
   return { added, removed };
 }
+/* Turns a logged exercise into targets: the sets done, at the reps (or minutes) done most often. */
 function planFrom(e) {
-  return { exId: e.exId, sets: Math.min(20, Math.max(1, e.sets.filter(counts).length)), reps: e.targetReps || 10, rest: e.rest || 0 };
+  const good = e.sets.filter(counts), seen = {};
+  let reps = e.targetReps || 10, top = 0;
+  for (const x of good) {
+    const v = Math.max(1, Math.round(e.type === 'cardio' ? x.minutes : x.reps));
+    seen[v] = (seen[v] || 0) + 1;
+    if (seen[v] > top) { top = seen[v]; reps = v; }
+  }
+  return { exId: e.exId, sets: Math.min(20, Math.max(1, good.length)), reps, rest: e.rest || 0 };
 }
 /* Applies only those differences, so edits made to the plan during the workout are kept. */
 function applyChanges(plan, changes) {
@@ -438,11 +446,38 @@ function nextWeight(entry, history, step, beforeId) {
   return s[0].weight + step;
 }
 
+/* The program day a workout belongs to. If its day was deleted and made again,
+   a single day with the same name counts as that day. */
+function dayOf(w, program) {
+  if (!w.dayId) return null;
+  if (program.some(d => d.id === w.dayId)) return w.dayId;
+  const key = n => n.trim().toLowerCase(), same = program.filter(d => key(d.name) === key(w.name));
+  return same.length === 1 ? same[0].id : null;
+}
+function lastForDay(dayId, program, history) {
+  return history.filter(w => dayOf(w, program) === dayId && w.exercises.some(e => e.sets.some(x => x.done)))
+    .sort((a, b) => b.start - a.start)[0] || null;
+}
+/* Days without a plan take the exercises last logged for them. A plan the user
+   emptied on purpose (cleared) is left alone. Returns a new program and the filled ids. */
+function fillEmptyDays(program, history) {
+  const filled = [];
+  const next = program.map(d => {
+    if (d.exercises.length || d.cleared) return d;
+    const w = lastForDay(d.id, program, history);
+    if (!w) return d;
+    filled.push(d.id);
+    return { ...d, exercises: w.exercises.filter(e => e.sets.some(x => x.done)).map(planFrom) };
+  });
+  return { program: next, filled };
+}
+
 function nextDay(program, history) {
   if (!program.length) return null;
-  const last = history.slice().sort((a, b) => b.start - a.start).find(w => program.some(d => d.id === w.dayId));
+  const last = history.slice().sort((a, b) => b.start - a.start).find(w => dayOf(w, program));
   if (!last) return program[0].id;
-  return program[(program.findIndex(d => d.id === last.dayId) + 1) % program.length].id;
+  const id = dayOf(last, program);
+  return program[(program.findIndex(d => d.id === id) + 1) % program.length].id;
 }
 
 /* Accepts 62.5 and 62,5. Returns null for empty, NaN for nonsense. */
@@ -479,7 +514,7 @@ function cleanWorkout(w) {
 }
 function cleanDay(d) {
   if (!isObj(d) || !d.id || !Array.isArray(d.exercises)) return null;
-  return { id: str(d.id), name: str(d.name) || 'Day', exercises: d.exercises.filter(x => isObj(x) && x.exId).map(x => ({
+  return { id: str(d.id), name: str(d.name) || 'Day', ...(d.cleared ? { cleared: true } : {}), exercises: d.exercises.filter(x => isObj(x) && x.exId).map(x => ({
     exId: str(x.exId), sets: Math.round(num(x.sets, 1, 20, 3)), reps: Math.round(num(x.reps, 1, 9999, 10)), rest: Math.round(num(x.rest, 0, 3600, 90)) })) };
 }
 function cleanBackup(b) {
@@ -497,7 +532,7 @@ function cleanBackup(b) {
 }
 
 root.Core = { MUSCLES, STRENGTH, SHORT, LIB, TEMPLATES, TIERS, CLASSES, XP_PRIMARY, XP_SECONDARY, XP_RECORD, XP_MINUTE, HERO_SCALE,
-  planChanges, planFrom, applyChanges, setXp, marks, beats, raise, cardioTotals,
+  dayOf, lastForDay, fillEmptyDays, planChanges, planFrom, applyChanges, setXp, marks, beats, raise, cardioTotals,
   xpForLevel, levelInfo, tier, counts, score, bestSet, volume, setCount, replay, ranking, heroClass,
   weekStart, shiftWeek, streak, lastEntry, buildEntry, nextWeight, nextDay, parseNum, cleanBackup, slug };
 })(typeof window !== 'undefined' ? window : globalThis);
