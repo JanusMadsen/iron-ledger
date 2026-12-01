@@ -8,16 +8,20 @@
   --on-yellow: #241a02;
   --display: "DIN Condensed", "Avenir Next Condensed", "Bahnschrift Condensed", "Arial Narrow", sans-serif;
   --body: -apple-system, system-ui, "Segoe UI", sans-serif;
-  --tabs-h: calc(56px + env(safe-area-inset-bottom, 0px));
+  /* Clears the iPhone home bar without the full, mostly empty, safe area. */
+  --home: max(env(safe-area-inset-bottom, 0px) - 20px, 0px);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; background: var(--floor); }
-body { margin: 0; background: var(--floor); color: var(--chalk); font: 16px/1.45 var(--body); touch-action: manipulation; }
+/* The screen is one column that fills the phone: content scrolls inside main, above the tabs.
+   Tabs fixed to the bottom can float above a blank strip in installed iPhone apps, where
+   100vh is the full screen but the area used by fixed elements can be shorter. */
+html { -webkit-text-size-adjust: 100%; background: var(--well); --app-h: 100vh; overflow: hidden; }
+@supports (height: 100dvh) { html:not(.installed) { --app-h: 100dvh; } }
+body { display: flex; flex-direction: column; height: var(--app-h); overflow: hidden; margin: 0; background: var(--floor); color: var(--chalk); font: 16px/1.45 var(--body); touch-action: manipulation; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--floor); z-index: 5; }
-main { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-content: start;
-  padding: calc(env(safe-area-inset-top, 0px) + 18px) max(16px, env(safe-area-inset-right, 0px)) calc(var(--tabs-h) + 32px) max(16px, env(safe-area-inset-left, 0px)); }
-.resting main { padding-bottom: calc(var(--tabs-h) + 110px); }
+main { flex: 1 1 0; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; width: 100%; max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-content: start;
+  padding: calc(env(safe-area-inset-top, 0px) + 18px) max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px)); }
 h1, h2, h3, p { margin: 0; overflow-wrap: anywhere; }
 h1 { font: 700 38px/1 var(--display); text-wrap: balance; }
 h2 { font: 700 24px/1.1 var(--display); }
@@ -38,6 +42,9 @@ button { border: 0; background: none; padding: 0; cursor: pointer; text-align: l
 input, select { width: 100%; min-height: 48px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--well); font-size: 17px; }
 label { display: grid; gap: 6px; font-size: 14px; color: var(--dust); }
 label input, label select { color: var(--chalk); }
+/* iOS otherwise draws date fields wider than the screen. */
+input[type="datetime-local"] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; text-align: left; }
+input::-webkit-date-and-time-value { text-align: left; }
 .note { padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--well); }
 
 .list { display: grid; grid-template-columns: minmax(0, 1fr); }
@@ -80,12 +87,12 @@ label input, label select { color: var(--chalk); }
 .facts { display: flex; flex-wrap: wrap; gap: 12px 28px; }
 .facts strong { display: block; color: var(--chalk); font: 700 28px/1.1 var(--display); }
 
-#tabs { position: fixed; inset: auto 0 0; z-index: 6; height: var(--tabs-h);
-  padding: 0 max(8px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(8px, env(safe-area-inset-left, 0px));
+#tabs { flex: none; height: calc(54px + var(--home));
+  padding: 0 max(8px, env(safe-area-inset-right, 0px)) var(--home) max(8px, env(safe-area-inset-left, 0px));
   display: grid; grid-template-columns: repeat(4, 1fr); background: var(--well); border-top: 1px solid var(--line); }
 #tabs button { display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 12px; color: var(--dust); }
 #tabs [aria-current] { color: var(--yellow); }
-#rest { position: fixed; inset: auto 0 var(--tabs-h); z-index: 6; display: flex; align-items: center; gap: 8px;
+#rest { flex: none; display: flex; align-items: center; gap: 8px;
   padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
   background: var(--pad); border-top: 1px solid var(--line); }
 #rest .clock { font: 700 34px/1 var(--display); font-variant-numeric: tabular-nums; min-width: 74px; }

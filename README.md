@@ -22,6 +22,13 @@ The app files need a free web address once, so your phone can download them. The
 3. Open Iron Ledger from its new icon **before logging anything**. Workouts logged in Safari do not appear in the installed app.
 4. Leave it open for a few seconds while you are online. Then turn on flight mode and reopen it to check that it works offline.
 
+## Change a workout's date
+
+- **Saved workout:** go to History, open the workout, then tap **Edit date or sets**.
+- **Workout in progress:** to log an earlier session, change **Date and start time** above **Finish workout**.
+
+Dates in the future are not accepted. Levels, personal bests and streaks are worked out again after a change.
+
 ## Keep your data safe
 
 - Your workouts exist only on your phone. Deleting the app deletes them.
@@ -34,13 +41,14 @@ The app files need a free web address once, so your phone can download them. The
 | You do | You earn |
 |---|---|
 | Tick a working set | 10 XP for the main muscle, 5 XP for each helper muscle |
-| Beat a personal best | 20 XP extra for the main muscle, at most once per exercise per workout |
+| Tick a cardio set | 2 XP per minute for Cardio, and 1 XP per 2 minutes for each helper muscle |
+| Beat a personal best | 20 XP extra for the main muscle or Cardio, at most once per exercise per workout. Cardio bests are your longest time and longest distance in one set |
 | Tick a warm-up set | Nothing |
 
-- Each muscle level costs 20 XP more than the one before, starting at 60 XP.
-- Your hero level uses the XP of all muscles combined, and each level costs four times as much.
-- Plate colours mark muscle and hero levels: white 1, green 5, yellow 10, blue 18, red 28.
-- Your class comes from the muscle with the most XP, or becomes All-Rounder when your training is even.
+- Each muscle level, and the Cardio level, costs 20 XP more than the one before, starting at 60 XP.
+- Your hero level uses all muscle and Cardio XP combined, and each level costs four times as much.
+- Plate colours mark every level: white 1, green 5, yellow 10, blue 18, red 28.
+- Your class comes from whatever has the most XP, and Cardio makes you a Pathfinder. You become an All-Rounder when you train every muscle and nothing has more than 16% of your XP.
 - XP is always recalculated from your workouts, so editing or deleting one corrects your levels.
 - Personal bests for weight exercises use an estimated one-rep max: weight × (1 + reps ÷ 30). Very high reps make it less accurate.
 
