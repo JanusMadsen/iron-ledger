@@ -1,0 +1,323 @@
+/* Pure logic: exercise library, XP, levels, records, streaks. No DOM, no storage. */
+(function (root) {
+'use strict';
+
+const MUSCLES = {
+  chest: 'Chest', back: 'Back', shoulders: 'Shoulders', biceps: 'Biceps', triceps: 'Triceps',
+  core: 'Core', quads: 'Quads', hamstrings: 'Hamstrings', glutes: 'Glutes', calves: 'Calves'
+};
+const SHORT = {
+  chest: 'Chest', back: 'Back', shoulders: 'Shldr', biceps: 'Bi', triceps: 'Tri',
+  core: 'Core', quads: 'Quad', hamstrings: 'Ham', glutes: 'Glute', calves: 'Calf'
+};
+
+/* type: weight = weight x reps, body = reps with optional added weight, time = seconds */
+const LIB = [
+  ['Bench press', 'weight', 'chest', 'triceps shoulders'],
+  ['Incline bench press', 'weight', 'chest', 'shoulders triceps'],
+  ['Dumbbell bench press', 'weight', 'chest', 'triceps shoulders'],
+  ['Incline dumbbell press', 'weight', 'chest', 'shoulders triceps'],
+  ['Machine chest press', 'weight', 'chest', 'triceps shoulders'],
+  ['Cable fly', 'weight', 'chest', ''],
+  ['Pec deck', 'weight', 'chest', ''],
+  ['Push-up', 'body', 'chest', 'triceps core'],
+  ['Dip', 'body', 'chest', 'triceps shoulders'],
+  ['Deadlift', 'weight', 'back', 'hamstrings glutes'],
+  ['Pull-up', 'body', 'back', 'biceps'],
+  ['Chin-up', 'body', 'back', 'biceps'],
+  ['Lat pulldown', 'weight', 'back', 'biceps'],
+  ['Barbell row', 'weight', 'back', 'biceps'],
+  ['Dumbbell row', 'weight', 'back', 'biceps'],
+  ['Seated cable row', 'weight', 'back', 'biceps'],
+  ['Chest-supported row', 'weight', 'back', 'biceps'],
+  ['T-bar row', 'weight', 'back', 'biceps'],
+  ['Straight-arm pulldown', 'weight', 'back', ''],
+  ['Back extension', 'body', 'back', 'glutes hamstrings'],
+  ['Shrug', 'weight', 'back', ''],
+  ['Overhead press', 'weight', 'shoulders', 'triceps'],
+  ['Dumbbell shoulder press', 'weight', 'shoulders', 'triceps'],
+  ['Machine shoulder press', 'weight', 'shoulders', 'triceps'],
+  ['Lateral raise', 'weight', 'shoulders', ''],
+  ['Cable lateral raise', 'weight', 'shoulders', ''],
+  ['Rear delt fly', 'weight', 'shoulders', 'back'],
+  ['Face pull', 'weight', 'shoulders', 'back'],
+  ['Upright row', 'weight', 'shoulders', 'biceps'],
+  ['Barbell curl', 'weight', 'biceps', ''],
+  ['Dumbbell curl', 'weight', 'biceps', ''],
+  ['Hammer curl', 'weight', 'biceps', ''],
+  ['Incline dumbbell curl', 'weight', 'biceps', ''],
+  ['Cable curl', 'weight', 'biceps', ''],
+  ['Preacher curl', 'weight', 'biceps', ''],
+  ['Triceps pushdown', 'weight', 'triceps', ''],
+  ['Overhead triceps extension', 'weight', 'triceps', ''],
+  ['Skull crusher', 'weight', 'triceps', ''],
+  ['Close-grip bench press', 'weight', 'triceps', 'chest'],
+  ['Bench dip', 'body', 'triceps', 'chest'],
+  ['Plank', 'time', 'core', ''],
+  ['Side plank', 'time', 'core', ''],
+  ['Hanging leg raise', 'body', 'core', ''],
+  ['Crunch', 'body', 'core', ''],
+  ['Cable crunch', 'weight', 'core', ''],
+  ['Russian twist', 'body', 'core', ''],
+  ['Ab wheel rollout', 'body', 'core', ''],
+  ['Squat', 'weight', 'quads', 'glutes core'],
+  ['Front squat', 'weight', 'quads', 'glutes core'],
+  ['Goblet squat', 'weight', 'quads', 'glutes'],
+  ['Hack squat', 'weight', 'quads', 'glutes'],
+  ['Leg press', 'weight', 'quads', 'glutes'],
+  ['Leg extension', 'weight', 'quads', ''],
+  ['Lunge', 'weight', 'quads', 'glutes hamstrings'],
+  ['Bulgarian split squat', 'weight', 'quads', 'glutes'],
+  ['Step-up', 'weight', 'quads', 'glutes'],
+  ['Romanian deadlift', 'weight', 'hamstrings', 'glutes back'],
+  ['Lying leg curl', 'weight', 'hamstrings', ''],
+  ['Seated leg curl', 'weight', 'hamstrings', ''],
+  ['Good morning', 'weight', 'hamstrings', 'back glutes'],
+  ['Hip thrust', 'weight', 'glutes', 'hamstrings'],
+  ['Glute bridge', 'body', 'glutes', 'hamstrings'],
+  ['Cable kickback', 'weight', 'glutes', ''],
+  ['Hip abduction', 'weight', 'glutes', ''],
+  ['Standing calf raise', 'weight', 'calves', ''],
+  ['Seated calf raise', 'weight', 'calves', ''],
+  ['Leg press calf raise', 'weight', 'calves', '']
+].map(([name, type, primary, sec]) => ({
+  id: slug(name), name, type, primary, secondary: sec ? sec.split(' ') : []
+}));
+
+function slug(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+
+/* [exercise, sets, reps or seconds, rest seconds] */
+const TEMPLATES = [
+  { name: 'Full body', note: '2 alternating days, good for 2 to 3 visits a week', days: [
+    ['Full body A', [['Squat',3,8,150],['Bench press',3,8,150],['Seated cable row',3,10,120],['Lateral raise',3,12,75],['Plank',3,40,60]]],
+    ['Full body B', [['Romanian deadlift',3,8,150],['Overhead press',3,8,150],['Lat pulldown',3,10,120],['Leg press',3,10,120],['Dumbbell curl',3,12,75]]]
+  ]},
+  { name: 'Upper / lower', note: '4 days a week', days: [
+    ['Upper A', [['Bench press',4,6,150],['Barbell row',4,8,150],['Dumbbell shoulder press',3,10,120],['Lat pulldown',3,10,120],['Triceps pushdown',3,12,75],['Dumbbell curl',3,12,75]]],
+    ['Lower A', [['Squat',4,6,180],['Romanian deadlift',3,8,150],['Leg extension',3,12,90],['Standing calf raise',4,12,75],['Hanging leg raise',3,10,75]]],
+    ['Upper B', [['Overhead press',4,6,150],['Pull-up',4,6,150],['Incline dumbbell press',3,10,120],['Seated cable row',3,10,120],['Lateral raise',3,15,60],['Hammer curl',3,12,75]]],
+    ['Lower B', [['Deadlift',3,5,180],['Leg press',3,10,150],['Lying leg curl',3,12,90],['Hip thrust',3,10,120],['Seated calf raise',4,15,60]]]
+  ]},
+  { name: 'Push / pull / legs', note: '3 days, or run it twice for 6', days: [
+    ['Push', [['Bench press',4,8,150],['Overhead press',3,8,150],['Incline dumbbell press',3,10,120],['Lateral raise',3,15,60],['Triceps pushdown',3,12,75]]],
+    ['Pull', [['Barbell row',4,8,150],['Lat pulldown',3,10,120],['Seated cable row',3,10,120],['Face pull',3,15,60],['Barbell curl',3,10,75]]],
+    ['Legs', [['Squat',4,8,180],['Romanian deadlift',3,8,150],['Leg press',3,10,120],['Lying leg curl',3,12,90],['Standing calf raise',4,12,60]]]
+  ]}
+];
+
+/* ---------- levels ---------- */
+const XP_PRIMARY = 10, XP_SECONDARY = 5, XP_RECORD = 20, HERO_SCALE = 4;
+
+/* Total XP needed to stand at a level. Each level costs 20 more than the last. */
+function xpForLevel(level, scale) { const n = level - 1; return (scale || 1) * (60 * n + 10 * n * (n - 1)); }
+
+function levelInfo(xp, scale) {
+  let level = 1;
+  while (xpForLevel(level + 1, scale) <= xp) level++;
+  const from = xpForLevel(level, scale), to = xpForLevel(level + 1, scale);
+  return { level, into: xp - from, need: to - from, left: to - xp, pct: (xp - from) / (to - from) };
+}
+
+const TIERS = [
+  { min: 1, id: 'white', name: 'White plate' }, { min: 5, id: 'green', name: 'Green plate' },
+  { min: 10, id: 'yellow', name: 'Yellow plate' }, { min: 18, id: 'blue', name: 'Blue plate' },
+  { min: 28, id: 'red', name: 'Red plate' }
+];
+function tier(level) { return TIERS.filter(t => level >= t.min).pop(); }
+
+/* ---------- sets and records ---------- */
+function counts(set) { return !!set.done && !set.warmup && set.reps > 0; }
+
+/* One comparable number per set. Weight: estimated one-rep max (Epley).
+   Body: same formula on a fixed 75 kg reference plus added weight, for comparison only. */
+function score(type, set) {
+  const w = set.weight || 0, r = set.reps || 0;
+  if (r <= 0) return 0;
+  if (type === 'time') return r * (1 + w / 75);
+  const load = type === 'body' ? 75 + w : w;
+  return r === 1 ? load : load * (1 + r / 30);
+}
+
+function bestSet(type, sets) {
+  let best = null, top = -1;
+  for (const s of sets) if (counts(s)) { const v = score(type, s); if (v > top) { top = v; best = s; } }
+  return best;
+}
+
+function volume(w) {
+  let v = 0;
+  for (const e of w.exercises) if (e.type !== 'time') for (const s of e.sets) if (counts(s)) v += (s.weight || 0) * s.reps;
+  return v;
+}
+function setCount(w) { return w.exercises.reduce((n, e) => n + e.sets.filter(counts).length, 0); }
+
+function blank() { const o = {}; for (const m in MUSCLES) o[m] = 0; return o; }
+
+/* Replays every workout in date order, so edits and deletions always stay consistent.
+   Workouts carry their own muscle data, so later exercise changes never rewrite history. */
+function replay(history) {
+  const xp = blank(), sets = blank(), best = {}, perWorkout = {};
+  for (const w of history.slice().sort((a, b) => a.start - b.start)) {
+    const gained = blank(), records = [];
+    /* An exercise can appear twice in one workout: judge it once. */
+    const groups = {};
+    for (const e of w.exercises) {
+      const good = e.sets.filter(counts);
+      if (!good.length) continue;
+      gained[e.primary] += good.length * XP_PRIMARY;
+      sets[e.primary] += good.length;
+      for (const m of e.secondary) gained[m] += good.length * XP_SECONDARY;
+      (groups[e.exId] = groups[e.exId] || { e, sets: [] }).sets.push(...good);
+    }
+    for (const id in groups) {
+      const { e, sets: good } = groups[id];
+      const top = bestSet(e.type, good), val = score(e.type, top);
+      if (best[id] === undefined) best[id] = val;
+      else if (val > best[id] + 1e-6) {
+        best[id] = val;
+        gained[e.primary] += XP_RECORD;
+        records.push({ exId: id, name: e.name, type: e.type, set: top });
+      }
+    }
+    let total = 0;
+    for (const m in gained) { xp[m] += gained[m]; total += gained[m]; }
+    perWorkout[w.id] = { gained, total, records };
+  }
+  const total = Object.values(xp).reduce((a, b) => a + b, 0);
+  return { xp, sets, best, perWorkout, total };
+}
+
+/* XP per muscle, most trained first. `since` limits the window (ms timestamp). */
+function ranking(history, stats, since) {
+  const xp = blank();
+  for (const w of history) if (!since || w.start >= since) {
+    const g = stats.perWorkout[w.id].gained;
+    for (const m in g) xp[m] += g[m];
+  }
+  const total = Object.values(xp).reduce((a, b) => a + b, 0);
+  return Object.keys(MUSCLES).map(m => ({ id: m, xp: xp[m], share: total ? xp[m] / total : 0 }))
+    .sort((a, b) => b.xp - a.xp);
+}
+
+const CLASSES = {
+  chest: 'Vanguard', back: 'Warden', shoulders: 'Pillar', biceps: 'Brawler', triceps: 'Lancer',
+  core: 'Sentinel', quads: 'Juggernaut', hamstrings: 'Strider', glutes: 'Breaker', calves: 'Skirmisher'
+};
+const TITLES = [[1, 'Novice'], [5, 'Apprentice'], [10, 'Seasoned'], [18, 'Veteran'], [28, 'Master']];
+
+function heroClass(history, stats) {
+  const r = ranking(history, stats), level = levelInfo(stats.total, HERO_SCALE).level;
+  const title = TITLES.filter(t => level >= t[0]).pop()[1];
+  if (!stats.total) return { name: 'Unproven', why: 'Finish a workout to earn your class.' };
+  if (r[9].xp > 0 && r[0].share <= 0.16)
+    return { name: title + ' All-Rounder', why: 'Your training is spread evenly across every muscle group.' };
+  return { name: title + ' ' + CLASSES[r[0].id], why: 'You train ' + MUSCLES[r[0].id].toLowerCase() + ' most.' };
+}
+
+/* ---------- weeks (Monday start, calendar arithmetic so clock changes are safe) ---------- */
+function weekStart(t) {
+  const d = new Date(t); d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+  return d.getTime();
+}
+function shiftWeek(ws, n) { const d = new Date(ws); d.setDate(d.getDate() + 7 * n); return d.getTime(); }
+
+function streak(history, goal, now) {
+  const n = {};
+  for (const w of history) { const k = weekStart(w.start); n[k] = (n[k] || 0) + 1; }
+  const cur = weekStart(now), thisWeek = n[cur] || 0;
+  let weeks = thisWeek >= goal ? 1 : 0;
+  for (let k = shiftWeek(cur, -1); (n[k] || 0) >= goal; k = shiftWeek(k, -1)) weeks++;
+  return { weeks, thisWeek };
+}
+
+/* ---------- building a workout ---------- */
+function lastEntry(history, exId, beforeId) {
+  const sorted = history.filter(w => w.id !== beforeId).sort((a, b) => b.start - a.start);
+  for (const w of sorted) for (const e of w.exercises)
+    if (e.exId === exId && e.sets.some(counts)) return e;
+  return null;
+}
+
+function buildEntry(ex, plan, history) {
+  const last = lastEntry(history, ex.id), prev = last ? last.sets.filter(counts) : [];
+  const n = plan.sets, sets = [];
+  for (let i = 0; i < n; i++) {
+    const p = prev[i] || prev[prev.length - 1];
+    sets.push({ weight: p && p.weight != null ? p.weight : null, reps: plan.reps, done: false, warmup: false });
+  }
+  return { exId: ex.id, name: ex.name, type: ex.type, primary: ex.primary, secondary: ex.secondary.slice(),
+    targetReps: plan.reps, targetSets: plan.sets, rest: plan.rest, sets };
+}
+
+/* Suggest more weight when every planned set hit its reps at one weight last time. */
+function nextWeight(entry, history, step, beforeId) {
+  if (entry.type !== 'weight' || !entry.targetReps) return null;
+  const last = lastEntry(history, entry.exId, beforeId);
+  if (!last) return null;
+  const s = last.sets.filter(counts);
+  if (s.length < (entry.targetSets || 1) || !(s[0].weight > 0)) return null;
+  if (!s.every(x => x.weight === s[0].weight && x.reps >= entry.targetReps)) return null;
+  return s[0].weight + step;
+}
+
+function nextDay(program, history) {
+  if (!program.length) return null;
+  const last = history.slice().sort((a, b) => b.start - a.start).find(w => program.some(d => d.id === w.dayId));
+  if (!last) return program[0].id;
+  return program[(program.findIndex(d => d.id === last.dayId) + 1) % program.length].id;
+}
+
+/* Accepts 62.5 and 62,5. Returns null for empty, NaN for nonsense. */
+function parseNum(str) {
+  const s = String(str).trim().replace(',', '.');
+  if (s === '') return null;
+  return /^\d*\.?\d+$|^\d+\.$/.test(s) ? parseFloat(s) : NaN;
+}
+
+/* ---------- backup validation ---------- */
+const isObj = o => o && typeof o === 'object' && !Array.isArray(o);
+const str = (v, max) => String(v == null ? '' : v).slice(0, max || 80);
+const num = (v, lo, hi, d) => (typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+
+function cleanExercise(e) {
+  if (!isObj(e) || !MUSCLES[e.primary] || !['weight', 'body', 'time'].includes(e.type)) return null;
+  return { id: str(e.id), name: str(e.name) || 'Exercise', type: e.type, primary: e.primary,
+    secondary: Array.isArray(e.secondary) ? [...new Set(e.secondary)].filter(m => MUSCLES[m] && m !== e.primary) : [] };
+}
+function cleanWorkout(w) {
+  if (!isObj(w) || !w.id || !isFinite(w.start) || typeof w.start !== 'number' || !Array.isArray(w.exercises)) return null;
+  const exercises = w.exercises.map(e => {
+    const c = cleanExercise(isObj(e) ? { ...e, id: e.exId } : e);
+    if (!c || !c.id || !Array.isArray(e.sets)) return null;
+    return { exId: c.id, name: c.name, type: c.type, primary: c.primary, secondary: c.secondary,
+      targetReps: num(e.targetReps, 1, 9999, 10), targetSets: num(e.targetSets, 1, 20, 3), rest: num(e.rest, 0, 3600, 90),
+      sets: e.sets.filter(isObj).map(s => ({ weight: num(s.weight, 0, 5000, null), reps: num(s.reps, 0, 9999, null),
+        done: !!s.done, warmup: !!s.warmup })) };
+  }).filter(Boolean);
+  return { id: str(w.id), name: str(w.name) || 'Workout', dayId: w.dayId ? str(w.dayId) : null,
+    start: w.start, end: num(w.end, 0, 1e14, w.start), exercises };
+}
+function cleanDay(d) {
+  if (!isObj(d) || !d.id || !Array.isArray(d.exercises)) return null;
+  return { id: str(d.id), name: str(d.name) || 'Day', exercises: d.exercises.filter(x => isObj(x) && x.exId).map(x => ({
+    exId: str(x.exId), sets: Math.round(num(x.sets, 1, 20, 3)), reps: Math.round(num(x.reps, 1, 9999, 10)), rest: Math.round(num(x.rest, 0, 3600, 90)) })) };
+}
+function cleanBackup(b) {
+  if (!isObj(b) || b.app !== 'iron-ledger' || !Array.isArray(b.history)) return null;
+  const s = isObj(b.settings) ? b.settings : {}, seen = new Set();
+  const arr = v => (Array.isArray(v) ? v : []);
+  const history = b.history.map(cleanWorkout);
+  if (history.includes(null)) return null; /* refuse a damaged file rather than silently drop workouts */
+  return {
+    history: history.filter(w => !seen.has(w.id) && seen.add(w.id)),
+    program: arr(b.program).map(cleanDay).filter(Boolean),
+    custom: arr(b.custom).map(cleanExercise).filter(e => e && e.id),
+    settings: { unit: s.unit === 'lb' ? 'lb' : 'kg', goal: Math.round(num(s.goal, 1, 7, 3)), lastBackup: num(s.lastBackup, 0, 1e14, 0) }
+  };
+}
+
+root.Core = { MUSCLES, SHORT, LIB, TEMPLATES, TIERS, CLASSES, XP_PRIMARY, XP_SECONDARY, XP_RECORD, HERO_SCALE,
+  xpForLevel, levelInfo, tier, counts, score, bestSet, volume, setCount, replay, ranking, heroClass,
+  weekStart, shiftWeek, streak, lastEntry, buildEntry, nextWeight, nextDay, parseNum, cleanBackup, slug };
+})(typeof window !== 'undefined' ? window : globalThis);
