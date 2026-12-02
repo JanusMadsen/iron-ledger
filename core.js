@@ -201,22 +201,22 @@ function slug(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^
 
 /* [exercise, sets, then reps, seconds or minutes, rest seconds] */
 const TEMPLATES = [
-  { name: 'Full body', note: '2 alternating days, good for 2 to 3 visits a week', days: [
+  { name: 'Full body', note: '2 programs to alternate, for 2 to 3 visits a week', days: [
     ['Full body A', [['Squat',3,8,150],['Bench press',3,8,150],['Seated cable row',3,10,120],['Lateral raise',3,12,75],['Plank',3,40,60]]],
     ['Full body B', [['Romanian deadlift',3,8,150],['Overhead press',3,8,150],['Lat pulldown',3,10,120],['Leg press',3,10,120],['Dumbbell curl',3,12,75]]]
   ]},
-  { name: 'Upper / lower', note: '4 days a week', days: [
+  { name: 'Upper / lower', note: '4 programs, one for each of 4 visits a week', days: [
     ['Upper A', [['Bench press',4,6,150],['Barbell row',4,8,150],['Dumbbell shoulder press',3,10,120],['Lat pulldown',3,10,120],['Triceps pushdown',3,12,75],['Dumbbell curl',3,12,75]]],
     ['Lower A', [['Squat',4,6,180],['Romanian deadlift',3,8,150],['Leg extension',3,12,90],['Standing calf raise',4,12,75],['Hanging leg raise',3,10,75]]],
     ['Upper B', [['Overhead press',4,6,150],['Pull-up',4,6,150],['Incline dumbbell press',3,10,120],['Seated cable row',3,10,120],['Lateral raise',3,15,60],['Hammer curl',3,12,75]]],
     ['Lower B', [['Deadlift',3,5,180],['Leg press',3,10,150],['Lying leg curl',3,12,90],['Hip thrust',3,10,120],['Seated calf raise',4,15,60]]]
   ]},
-  { name: 'Push / pull / legs', note: '3 days, or run it twice for 6', days: [
+  { name: 'Push / pull / legs', note: '3 programs, for 3 or 6 visits a week', days: [
     ['Push', [['Bench press',4,8,150],['Overhead press',3,8,150],['Incline dumbbell press',3,10,120],['Lateral raise',3,15,60],['Triceps pushdown',3,12,75]]],
     ['Pull', [['Barbell row',4,8,150],['Lat pulldown',3,10,120],['Seated cable row',3,10,120],['Face pull',3,15,60],['Barbell curl',3,10,75]]],
     ['Legs', [['Squat',4,8,180],['Romanian deadlift',3,8,150],['Leg press',3,10,120],['Lying leg curl',3,12,90],['Standing calf raise',4,12,60]]]
   ]},
-  { name: 'Cardio day', note: '1 day to add to any program', days: [
+  { name: 'Cardio day', note: '1 program to add alongside your others', days: [
     ['Cardio', [['Treadmill run',1,20,0],['Rowing machine',1,10,0]]]
   ]}
 ];

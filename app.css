@@ -89,7 +89,7 @@ input::-webkit-date-and-time-value { text-align: left; }
 
 #tabs { flex: none; height: calc(54px + var(--home));
   padding: 0 max(8px, env(safe-area-inset-right, 0px)) var(--home) max(8px, env(safe-area-inset-left, 0px));
-  display: grid; grid-template-columns: repeat(4, 1fr); background: var(--well); border-top: 1px solid var(--line); }
+  display: grid; grid-template-columns: repeat(3, 1fr); background: var(--well); border-top: 1px solid var(--line); }
 #tabs button { display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 12px; color: var(--dust); }
 #tabs [aria-current] { color: var(--yellow); }
 #rest { flex: none; display: flex; align-items: center; gap: 8px;

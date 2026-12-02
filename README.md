@@ -22,19 +22,21 @@ The app files need a free web address once, so your phone can download them. The
 3. Open Iron Ledger from its new icon **before logging anything**. Workouts logged in Safari do not appear in the installed app.
 4. Leave it open for a few seconds while you are online. Then turn on flight mode and reopen it to check that it works offline.
 
-## Program and Train
+## Train
 
-- **Program is your plan.** Choose the exercises for each day and set targets for sets, reps and rest. You can also start a workout from a day's page.
-- **Train shows what you've logged.** Each day shows when you last did it, and opening a day shows your last sets for each exercise. If that day's last workout had exercises that aren't in its plan, you can tap **Repeat last workout**.
-- **Days without a plan fill themselves in.** They use the exercises, sets and most common reps from that day's latest workout. This includes workouts logged before this feature was added. If you remove every exercise from a plan yourself, it stays empty until you add an exercise.
-- **Train is your log.** Start a day, enter the weights and reps you actually do, and tick off each set.
-- **Changing exercises during a workout:** adding or removing one in Train changes only that workout. When you finish, the app offers to update your plan with exercises you added and did, or removed. Skipped exercises stay in the plan. If you change it in Program, the change applies the next time you start that day. When you add an exercise to the day you're training, you can add it to the current workout too.
-- **Workout under the wrong day, or no day:** open it in History, tap **Edit date, day or sets**, then choose its **Program day**.
-- **Empty workouts:** when you finish one, you can save its exercises as a program day.
+The app has three tabs: **Train** for workouts, **History** for past workouts and progress, and **Hero** for levels and settings.
+
+- **Choosing a program:** a program is a saved set of exercises, such as Day 1 or Push. Tap one in Train to see its exercises, then start it or edit it. **Up next** marks the program that comes after the one you did last.
+- **Creating programs:** tap **Create a program**, or **Use a template** to add ready-made ones.
+- **During a workout:** Train shows only that workout. Enter the weights and reps you actually do, and tick off each set.
+- **Changing exercises during a workout:** adding or removing one changes only that workout. When you finish, the app offers to update the program with exercises you added and did, or removed. Skipped exercises stay in the program.
+- **Programs without exercises fill themselves in:** they use the exercises, sets and most common reps from their latest workout. If you remove every exercise from a program yourself, it stays empty until you add one.
+- **Workout linked to the wrong program, or none:** open it in History, tap **Edit date, program or sets**, then choose its **Program**.
+- **Empty workouts:** when you finish one, you can save its exercises as a program.
 
 ## Change a workout's date
 
-- **Saved workout:** go to History, open the workout, then tap **Edit date, day or sets**.
+- **Saved workout:** go to History, open the workout, then tap **Edit date, program or sets**.
 - **Workout in progress:** to log an earlier session, change **Date and start time** above **Finish workout**.
 
 Dates in the future are not accepted. Levels, personal bests and streaks are worked out again after a change.
